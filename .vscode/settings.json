@@ -1,0 +1,5 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/SyDesk/backend/.venv/bin/python",
+  "python.analysis.extraPaths": ["${workspaceFolder}/SyDesk/backend"],
+  "python.testing.pytestEnabled": false
+}

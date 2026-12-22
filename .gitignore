@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Banco de dados local
+*.db
+*.sqlite3
+
+# Segredos / ambiente
+.env
+.env.*
+!.env.example
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+npm-debug.log*
+
+# Logs e temporários
+*.log
+
+# Editor / SO
+.DS_Store
+Thumbs.db
