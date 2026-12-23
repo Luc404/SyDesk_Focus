@@ -1,0 +1,56 @@
+name: sydesk-focus
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sydesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sydesk}
+      POSTGRES_DB: sydesk
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sydesk -d sydesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./SyDesk/backend
+    env_file: ./SyDesk/backend/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://sydesk:${POSTGRES_PASSWORD:-sydesk}@db:5432/sydesk
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: http://localhost:4200,http://127.0.0.1:4200
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./SyDesk/backend:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    restart: unless-stopped
+
+  frontend:
+    build: ./SyDesk/frontend
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+    restart: unless-stopped
+
+volumes:
+  dados_postgres:
