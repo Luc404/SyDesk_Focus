@@ -5,12 +5,15 @@ import { RouterLink } from '@angular/router';
 import { TicketsService } from '../../core/services/tickets.service';
 import { STATUS_LABEL, Ticket } from '../../core/models/ticket.model';
 import { classeStatus as classeStatusUtil } from '../../core/utils/status.util';
+import { BotaoVoltarComponent } from '../../shared/botao-voltar.component';
 
 @Component({
   selector: 'app-meus-chamados',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [BotaoVoltarComponent, DatePipe, FormsModule, RouterLink],
   template: `
+    <app-botao-voltar rota="/" />
+
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
       <div>
         <div class="rotulo mb-1">Acompanhamento</div>

@@ -4,12 +4,15 @@ import { RouterLink } from '@angular/router';
 import { TicketsService } from '../../core/services/tickets.service';
 import { STATUS_LABEL, Ticket } from '../../core/models/ticket.model';
 import { classeStatus as classeStatusUtil } from '../../core/utils/status.util';
+import { BotaoVoltarComponent } from '../../shared/botao-voltar.component';
 
 @Component({
   selector: 'app-painel-gestor',
   standalone: true,
-  imports: [DatePipe, NgClass, RouterLink],
+  imports: [BotaoVoltarComponent, DatePipe, NgClass, RouterLink],
   template: `
+    <app-botao-voltar rota="/" />
+
     <div class="mb-4">
       <div class="rotulo mb-1">Gestão de setor</div>
       <h2 class="m-0">Painel do gestor</h2>

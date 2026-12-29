@@ -8,12 +8,15 @@ import { CatalogoService } from '../../core/services/catalogo.service';
 import { Setor } from '../../core/models/servico.model';
 import { MensagemTicket, STATUS_LABEL, Ticket } from '../../core/models/ticket.model';
 import { classeStatus as classeStatusUtil } from '../../core/utils/status.util';
+import { BotaoVoltarComponent } from '../../shared/botao-voltar.component';
 
 @Component({
   selector: 'app-detalhe-chamado',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink],
+  imports: [BotaoVoltarComponent, FormsModule, DatePipe, DecimalPipe, RouterLink],
   template: `
+    <app-botao-voltar fallback="/meus-chamados" />
+
     @if (ticket(); as t) {
       <div class="row g-4">
         <div class="col-12 col-xl-8">

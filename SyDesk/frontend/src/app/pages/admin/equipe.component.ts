@@ -2,12 +2,15 @@ import { Component, OnInit, inject } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { UsersService } from '../../core/services/users.service';
 import { EquipeMetrica } from '../../core/models/user.model';
+import { BotaoVoltarComponent } from '../../shared/botao-voltar.component';
 
 @Component({
   selector: 'app-admin-equipe',
   standalone: true,
-  imports: [DatePipe, DecimalPipe],
+  imports: [BotaoVoltarComponent, DatePipe, DecimalPipe],
   template: `
+    <app-botao-voltar rota="/admin" />
+
     <div class="mb-4">
       <div class="rotulo mb-1">Administração</div>
       <h2 class="m-0">Equipe</h2>

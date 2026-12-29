@@ -6,12 +6,15 @@ import { CatalogoService } from '../../core/services/catalogo.service';
 import { Setor, Servico, Unidade } from '../../core/models/servico.model';
 import { User } from '../../core/models/user.model';
 import { classeStatus as classeStatusUtil } from '../../core/utils/status.util';
+import { BotaoVoltarComponent } from '../../shared/botao-voltar.component';
 
 @Component({
   selector: 'app-admin-usuarios',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [BotaoVoltarComponent, FormsModule, DatePipe],
   template: `
+    <app-botao-voltar rota="/admin" />
+
     <div class="mb-4">
       <div class="rotulo mb-1">Administração</div>
       <h2 class="m-0">Usuários</h2>

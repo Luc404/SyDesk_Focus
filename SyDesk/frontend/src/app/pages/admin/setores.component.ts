@@ -4,12 +4,15 @@ import { CatalogoService } from '../../core/services/catalogo.service';
 import { UsersService } from '../../core/services/users.service';
 import { Setor } from '../../core/models/servico.model';
 import { User } from '../../core/models/user.model';
+import { BotaoVoltarComponent } from '../../shared/botao-voltar.component';
 
 @Component({
   selector: 'app-admin-setores',
   standalone: true,
-  imports: [FormsModule],
+  imports: [BotaoVoltarComponent, FormsModule],
   template: `
+    <app-botao-voltar rota="/admin" />
+
     <div class="mb-4">
       <div class="rotulo mb-1">Administração</div>
       <h2 class="m-0">Setores</h2>

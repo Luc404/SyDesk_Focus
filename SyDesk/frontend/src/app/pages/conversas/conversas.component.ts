@@ -3,12 +3,15 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChatService } from '../../core/services/chat.service';
 import { Contato, Grupo, MensagemChat, MensagemGrupo } from '../../core/models/chat.model';
+import { BotaoVoltarComponent } from '../../shared/botao-voltar.component';
 
 @Component({
   selector: 'app-conversas',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [BotaoVoltarComponent, FormsModule, DatePipe],
   template: `
+    <app-botao-voltar rota="/" />
+
     <div class="mb-4">
       <div class="rotulo mb-1">Comunicação interna</div>
       <h2 class="m-0">Conversas</h2>

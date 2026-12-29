@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AiService } from '../../core/services/ai.service';
 import { ChatResponse, HistoricoItem } from '../../core/models/chat.model';
+import { BotaoVoltarComponent } from '../../shared/botao-voltar.component';
 
 interface Msg {
   role: 'user' | 'assistant';
@@ -14,8 +15,10 @@ interface Msg {
 @Component({
   selector: 'app-chat-ia',
   standalone: true,
-  imports: [FormsModule],
+  imports: [BotaoVoltarComponent, FormsModule],
   template: `
+    <app-botao-voltar />
+
     <div class="mb-4">
       <div class="rotulo mb-1">Assistente de TI</div>
       <h2 class="m-0">Visse</h2>

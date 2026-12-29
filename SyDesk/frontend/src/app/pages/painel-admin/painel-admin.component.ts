@@ -6,12 +6,15 @@ import { TicketsService } from '../../core/services/tickets.service';
 import { WsService } from '../../core/services/ws.service';
 import { Ticket } from '../../core/models/ticket.model';
 import { classeStatus as classeStatusUtil } from '../../core/utils/status.util';
+import { BotaoVoltarComponent } from '../../shared/botao-voltar.component';
 
 @Component({
   selector: 'app-painel-admin',
   standalone: true,
-  imports: [DatePipe, NgClass, RouterLink],
+  imports: [BotaoVoltarComponent, DatePipe, NgClass, RouterLink],
   template: `
+    <app-botao-voltar rota="/" />
+
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
       <div>
         <div class="rotulo mb-1">Administração</div>

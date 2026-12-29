@@ -2,12 +2,15 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CatalogoService } from '../../core/services/catalogo.service';
 import { Servico, Setor, Subservico } from '../../core/models/servico.model';
+import { BotaoVoltarComponent } from '../../shared/botao-voltar.component';
 
 @Component({
   selector: 'app-admin-servicos',
   standalone: true,
-  imports: [FormsModule],
+  imports: [BotaoVoltarComponent, FormsModule],
   template: `
+    <app-botao-voltar rota="/admin" />
+
     <div class="mb-4">
       <div class="rotulo mb-1">Administração</div>
       <h2 class="m-0">Serviços</h2>
