@@ -1,98 +1,231 @@
-# SyDesk Focus - Guia de Docker Compose
+# SyDesk Focus - Guia de Docker Compose (Practical)
 
-## Visão geral
-
-Este projeto utiliza **Docker Compose** para orquestrar todos os serviços do sistema:
-- **Backend** (FastAPI + Python)
-- **Frontend** (Angular + nginx)
-- **Banco de dados** (PostgreSQL)
-- **Cache** (Redis)
-
-## Arquivos criados
-
-| Arquivo | Descrição |
-|---------|-----------|
-| `compose.yaml` | Define todos os serviços, redes e volumes |
-| `SyDesk/backend/Dockerfile` | Imagem do backend (Python 3.12 slim) |
-| `SyDesk/frontend/Dockerfile` | Build multi-stage: Node 22 → nginx |
-| `SyDesk/frontend/nginx.conf` | Proxy pass para `/api` e `/ws` ao backend |
-| `SyDesk/backend/.dockerignore` | Exclui venv, caches, segredos |
-| `SyDesk/frontend/.dockerignore` | Exclui node_modules, dist, .angular |
-
-## Como rodar
+## Quick Start
 
 ```bash
-# 1. Build e sobe todos os containers
+# 1. Subir tudo pela primeira vez (build + up)
 docker compose up -d --build
 
-# 2. Acesse:
+# 2. Acessar:
 #   - Frontend: http://localhost:4200
 #   - Backend API:  http://localhost:8000
-#   - Docs API:     http://localhost:8000/docs
+#   - Docs (OpenAPI): http://localhost:8000/docs
 
-# 3. Para ver os logs de todos os serviços:
-docker compose logs -f
+# 3. Ver logs em tempo real:
+docker compose logs -f    # todos os serviços
+docker compose logs -f backend    # só o backend
+docker compose logs -f frontend   # só o frontend
 
-# 4. Para derrubar tudo:
+# 4. Derrubar tudo:
 docker compose down
+
+# 5. Reiniciar apenas um serviço:
+docker compose restart backend
+docker compose restart frontend
 ```
 
-## Variáveis de ambiente
+## Modificando variáveis de ambiente
 
-O `compose.yaml` lê do arquivo `SyDesk/backend/.env` (ou das `environment` definidas inline). As mais importantes:
+O `compose.yaml` lê do arquivo `SyDesk/backend/.env`. Para mudar algo:
 
-| Variável | Padrão | Descrição |
-|----------|--------|-----------|
-| `POSTGRES_PASSWORD` | `sydesk` | Senha do usuário `sydesk` no PostgreSQL |
-| `DATABASE_URL` | `postgresql+psycopg2://sydesk:sydesk@db:5432/sydesk` | URL de conexão do SQLAlchemy |
-| `REDIS_URL` | `redis://redis:6379/0` | URL do Redis para rate limit |
-| `CORS_ORIGINS` | `http://localhost:4200,http://127.0.0.1:4200` | Origens permitidas no CORS |
+```bash
+# 1. Edite o arquivo .env do backend
+nano SyDesk/backend/.env
 
-## Desenvolvimento com hot-reload
+# 2. Rebuild e restart apenas o backend
+docker compose build backend
+docker compose up -d backend
+```
 
-O `compose.yaml` monta o código como volume:
+Variáveis importantes e seus arquivos de origem:
+
+| Variável | Arquivo | Padrão | O que muda |
+|----------|---------|--------|-----------|
+| `POSTGRES_PASSWORD` | `SyDesk/backend/.env` | `sydesk` | Senha do banco + usuário sync no DATABASE_URL |
+| `POSTGRES_USER` | `SyDesk/backend/.env` | `sydesk` | Usuário do PostgreSQL |
+| `DATABASE_URL` | `compose.yaml` (inline) | calculado a partir de POSTGRES_USER/PASSWORD/DB | Atualize manualmente se mudar user/password/db |
+| `REDIS_URL` | `compose.yaml` (inline) | `redis://redis:6379/0` | Caso queira banco Redis diferente (0..N) |
+| `CORS_ORIGINS` | `compose.yaml` (inline) | `http://localhost:4200,http://127.0.0.1:4200` | Adicione origens para permitir CORS no frontend |
+
+## Adicionando um novo serviço (ex: Mailhog para teste de e-mail)
+
+1. Adicione no final do `compose.yaml` (antes do `volumes:`):
+
+```yaml
+  mailhog:
+    image: mailhog/mailhog:latest
+    ports:
+      - "8025:8025"   # interface web
+    environment:
+      - MH_SMTP_HOST=backend   # opcional, para o backend enviar e-mails reais
+    depends_on:
+      - backend
+```
+
+2. Rode:
+
+```bash
+docker compose up -d mailhog
+```
+
+3. Acesse: http://localhost:8025
+
+4. No `auth_service.py`, verifique se `MAIL_URL` ou variáveis de SMTP usam `backend` como hostname (funciona pela rede docker).
+
+---
+
+## Hot-reload durante desenvolvimento
+
+O `compose.yaml` monta volumes sincronizados:
 
 ```yaml
 volumes:
-  - ./SyDesk/backend:/app     # backend: alterações de código são refletidas ao recarregar
-  - ./SyDesk/frontend:/app    # frontend: código fonte disponível dentro do container
+  - ./SyDesk/backend:/app     # alterações .py são vistas ao recarregar
+  - ./SyDesk/frontend:/app    # alterações .ts/.html são vistas pelo ng serve
 ```
 
-Isso significa que, no backend, o `--reload` do uvicorn reinicia a aplicação automaticamente ao salvar alterações. No frontend, o `ng serve` dentro do container observa as mudanças.
+### Backend (FastAPI)
 
-## Redes e comunicação interna
+- Rode `docker compose up -d backend` (ou `docker compose up -d` na primeira vez)
+- O uvicorn já vem com `--reload` no command
+- **Fluxo**: altere um arquivo `.py` dentro de `SyDesk/backend/` → salve → o container reinicia automaticamente
 
-Os serviços comunicam-se pelo nome do serviço na rede `sydesk_default`:
+### Frontend (Angular)
 
-- **Backend** → `db:5432` (PostgreSQL)
-- **Backend** → `redis:6379` (Redis)
-- **Frontend** → `backend:8000` (`/api` e `/ws`)
-- **Frontend** → `db` e `redis` (para migrations, cache, etc.)
+- Rode `docker compose up -d frontend`
+- O `ng serve` está dentro do container observando mudanças
+- **Fluxo**: altere um `.ts` ou `.html` dentro de `SyDesk/frontend/src/` → salve → o navegador recarrega (se usar browser synchronizer) ou `docker compose exec frontend ng s -w` caso queira ver o webpack watch mode manual
 
-Isso substitui a necessidade de `localhost` dentro dos containers, permitendo que o mesmo `compose.yaml` funcione tanto em desenvolvimento quanto em produção (apenas mudando as imagens/versões).
+**Dica**: Se o hot-reload parar de funcionar, rode:
 
-## Problemas conhecidos e solução de problemas
+```bash
+docker compose down && docker compose up --build --force-rm
+```
 
-| Problema | Causa | Solução |
-|----------|-------|---------|
-| `ERROR: for backend Cannot start service` | Porta 8000/80 já usada no host | Use `docker compose down` para liberar ou mude as `ports` no compose |
-| `pg_isready: connection refused` | PostgreSQL ainda está inicializando | Aguarde alguns segundos; o healthcheck garante que o serviço só é considerado "ready" quando o banco aceitar conexões |
-| `redis.exceptions.ConnectionError` | Redis não disponível | Verifique se `docker compose up` terminou de subir todos os serviços |
-| `npm ERRO` no container frontend | `node_modules` desatualizado | Rode `docker compose down && docker compose up --build --force-rm` |
-| Erro de CORS ao chamar `/api/*` | Origem não lista em `CORS_ORIGINS` | Adicione a origem no `.env` do backend ou no `compose.yaml` |
+---
 
-## Produção
+## Solução de problemas (troubleshooting)
 
-Para produção, recomenda-se:
+### 1. "ERROR: for backend Cannot start service"
 
-1. Substituir `build:` por `image:` com tags específicas.
-2. Definir `POSTGRES_PASSWORD` e outras secrets via `.env` ou secret managers (Docker Swarm/K8s).
-3. Usar `nginx` real na frente em vez do container nginx do frontend.
-4. Persistir volumes `dados_postgres` em um backend externo (EBS, NFS).
-5. Desabilitar `--reload` e usar um servidor WGI (Gunicorn) no backend.
+```bash
+# Verificar o que ocupa a porta
+lsof -i :8000   # ou netstat -tlnp | grep 8000 no Linux
+# Ou na windows: netstat -ano | findstr :8000
 
-## Próximos passos
+# Se algo estiver na porta, pare-o ou mude a porta no compose.yaml
+# Depois:
+docker compose down
+docker compose up -d --build
+```
 
-- Verificar se o `docker compose up` sobe tudo corretamente.
-- Testar o fluxo: login → criar chamado → classificação IA → sidebar toggle → tema claro/escuro.
-- Caso queira adicionir Mailhog para teste de e-mails, basta adicionar um serviço `mailhog/mailpit` no `compose.yaml`.
+### 2. `pg_isready: connection refused`
+
+```bash
+# O postgres demora alguns segundos para ficar pronto após o up
+# Verifique o status:
+docker compose ps
+
+# Se estiver "unhealthy", aguarde ou reinicie:
+docker compose restart db
+```
+
+### 3. `redis.exceptions.ConnectionError`
+
+```bash
+# Verifique se o redis subiu:
+docker compose ps | grep redis
+
+# Se não estiver, force rebuild:
+docker compose up -d --build redis
+```
+
+### 4. Erro de CORS
+
+```bash
+# Edite o .env do backend ou o compose.yaml
+CORS_ORIGINS=http://localhost:4200,http://127.0.0.1:4200,http://192.168.1.50:4200
+
+# Depois reinicie o backend
+docker compose up -d backend
+```
+
+### 5. O frontend não conecta no backend (/api dá 404 ou CORS)
+
+```bash
+# Verifique se o nginx está rodando dentro do container frontend
+docker compose exec frontend cat /etc/nginx/conf.d/default.conf
+
+# Verifique se o backend está acessível da rede docker
+docker compose exec frontend ping backend   # deve responder
+
+# Verifique os logs
+docker compose logs frontend
+```
+
+### 6. Quer entrar no container para debug?
+
+```bash
+# Shell no backend
+docker compose exec backend sh   # ou /bin/sh /bin/bash dependendo da imagem
+
+# Shell no frontend
+docker compose exec frontend sh
+
+# Ver filesystem do backend
+docker compose exec backend ls -la /app
+
+# Ver logs de apenas um serviço
+docker compose logs backend --tail=50
+```
+
+### 7. Limpeza total (rebuild do zero)
+
+```bash
+docker compose down -v    # -v remove volumes (apaga dados do PostgreSQL!)
+docker system prune -a    # remove imagens não usadas, parado containers, etc
+
+# Depois suba do zero:
+docker compose up -d --build
+```
+
+---
+
+## Estrutura de arquivos
+
+```
+SyDesk/
+├── backend/          # código Python FastAPI
+│   ├── app/          # módulos do app
+│   ├── Dockerfile    # imagem do backend
+│   ├── .dockerignore # o que excluir da imagem
+│   └── .env          # segredos (never commite!)
+│
+├── frontend/         # código Angular + nginx
+│   ├── src/          # fontes componentes TS HTML
+│   ├── Dockerfile    # build multi-stage (Node 22 → nginx)
+│   ├── nginx.conf    # proxy /api e /ws -> backend
+│   └── .dockerignore # ex: node_modules, dist, .angular
+│
+├── compose.yaml      # orquestração: services, networks, volumes
+└── Documentacao/     # este guia e mais docs
+```
+
+---
+
+## Próximos passos recomendados
+
+1. **Suba o ambiente**: `docker compose up -d --build`
+2. **Teste o fluxo básico**: acesse o frontend, faça login (credenciais do seed), crie um chamado, veja a classificação IA
+3. **Teste o volume**: altere algo no backend (`app/utils.py`) e veja o hot-reload funcionar
+4. **Ver o painel de e-mails** (caso adicione Mailhog): `http://localhost:8025`
+5. **Quando estiver pronto para produção**: substitua `build:` por `image:` com tags específicas e ajuste secrets via Docker Swarm/K8s secret managers
+
+---
+
+## Histórico de mudanças neste guia
+
+| Data | Mudança |
+|------|---------|
+| Criação | Guia inicial com visão geral, vars, rede, troubleshooting |
+| Atualização | Adicionadas seções "Quick Start", "Hot-reload", "Adicionando serviços", "Shell no container", "Limpeza total" e exemplos de comandos mais práticos |
